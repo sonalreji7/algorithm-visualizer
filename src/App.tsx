@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import { ALGORITHMS, getAlgorithmById } from './algorithms/registry';
+import type { AlgorithmInput, AlgorithmModule } from './core/types';
+import { usePlayer } from './player/usePlayer';
+import { TopBar, type AppView } from './components/TopBar';
+import { LeftRail } from './components/LeftRail';
+import { RightPanel } from './components/RightPanel';
+import { TimelineScrubber } from './components/TimelineScrubber';
+import { StageCanvas } from './components/StageCanvas';
+import { InputToolbar } from './components/InputToolbar';
+import { ShortcutsModal } from './components/ShortcutsModal';
+import './App.css';
+
+function parseRoute(pathname: string): { view: AppView; algoId: string } {
+  const defaultId = ALGORITHMS[0]?.id ?? 'bubble-sort';
+  if (pathname === '/compare') {
+    return { view: 'compare', algoId: defaultId };
+  }
+  if (pathname === '/quiz') {
+    return { view: 'quiz', algoId: defaultId };
+  }
+  const match = pathname.match(/^\/algo\/([^/]+)$/);
+  if (match && match[1] && getAlgorithmById(match[1])) {
+    return { view: 'studio', algoId: match[1] };
+  }
+  return { view: 'studio', algoId: defaultId };
+}
+
+export function App() {
+  const initialRoute = parseRoute(window.location.pathname);
+  const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
+  const [activeAlgoId, setActiveAlgoId] = useState<string>(initialRoute.algoId);
+  const [isRailOpen, setIsRailOpen] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  const activeAlgorithm = useMemo<AlgorithmModule>(
+    () => getAlgorithmById(activeAlgoId) ?? ALGORITHMS[0]!,
+    [activeAlgoId],
+  );
+
+  const [input, setInput] = useState<AlgorithmInput>(() =>
+    activeAlgorithm.defaultInput(),
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseRoute(window.location.pathname);
+      setActiveView(next.view);
+      if (next.algoId !== activeAlgoId) {
+        const algo = getAlgorithmById(next.algoId);
+        if (algo) {
+          setActiveAlgoId(algo.id);
+          setInput(algo.defaultInput());
+        }
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [activeAlgoId]);
+
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+    }
+  }, []);
+
+  const handleSelectAlgorithm = useCallback(
+    (algo: AlgorithmModule) => {
+      setActiveAlgoId(algo.id);
+      setInput(algo.defaultInput());
+      setActiveView('studio');
+      navigate(`/algo/${algo.id}`);
+    },
+    [navigate],
+  );
+
+  const handleChangeView = useCallback(
+    (view: AppView) => {
+      setActiveView(view);
+      if (view === 'compare') navigate('/compare');
+      else if (view === 'quiz') navigate('/quiz');
+      else navigate(`/algo/${activeAlgoId}`);
+    },
+    [activeAlgoId, navigate],
+  );
+
+  const steps = useMemo(
+    () => activeAlgorithm.generate(input),
+    [activeAlgorithm, input],
+  );
+
+  const player = usePlayer(steps);
+  const currentStep = player.currentStep ?? steps[0];
+
+  const handleRandomize = useCallback(() => {
+    setInput(activeAlgorithm.randomInput());
+  }, [activeAlgorithm]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (e.key === 'Escape' && showShortcuts) {
+        setShowShortcuts(false);
+        return;
+      }
+
+      if (isTyping) return;
+
+      if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+        e.preventDefault();
+        setShowShortcuts((prev) => !prev);
+        return;
+      }
+
+      if (activeView !== 'studio') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        player.togglePlay();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        player.stepForward();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        player.stepBack();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        player.reset();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        player.jumpToEnd();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleRandomize();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeView, player, handleRandomize, showShortcuts]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="studio-shell">
+        <TopBar
+          activeView={activeView}
+          onChangeView={handleChangeView}
+          activeAlgorithmName={activeAlgorithm.name}
+          isRailOpen={isRailOpen}
+          onToggleRail={() => setIsRailOpen((prev) => !prev)}
+          showShortcuts={showShortcuts}
+          onToggleShortcuts={() => setShowShortcuts((prev) => !prev)}
+        />
+
+        {activeView === 'studio' && (
+          <>
+            <div className="studio-workspace">
+              <LeftRail
+                activeId={activeAlgorithm.id}
+                onSelect={handleSelectAlgorithm}
+                isOpen={isRailOpen}
+                onClose={() => setIsRailOpen(false)}
+              />
+
+              <main className="center-stage" aria-label="Algorithm visualization stage">
+                <div className="stage-controls-bar">
+                  <InputToolbar
+                    algorithm={activeAlgorithm}
+                    currentInput={input}
+                    onApplyInput={setInput}
+                    onRandomize={handleRandomize}
+                  />
+
+                  <div className="counters-strip" aria-label="Live step counters">
+                    <div className="counter-item">
+                      <span className="counter-label">Comparisons</span>
+                      <span className="counter-value mono">
+                        {currentStep?.comparisons ?? 0}
+                      </span>
+                    </div>
+                    <div className="counter-item">
+                      <span className="counter-label">Swaps / Writes</span>
+                      <span className="counter-value mono">
+                        {currentStep?.swaps ?? 0}
+                      </span>
+                    </div>
+                    <div className="counter-item">
+                      <span className="counter-label">Step</span>
+                      <span className="counter-value mono">
+                        {player.currentStepIndex + 1} / {player.totalSteps}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="stage-viewport">
+                  <div className="stage-caption-bar">
+                    <span className="stage-caption" aria-live="polite">
+                      {currentStep?.message ?? 'Ready'}
+                    </span>
+
+                    <div className="color-legend" aria-label="State legend">
+                      <span className="legend-item">
+                        <span className="legend-swatch comparing" />
+                        Comparing
+                      </span>
+                      <span className="legend-item">
+                        <span className="legend-swatch swapping" />
+                        Swapping
+                      </span>
+                      <span className="legend-item">
+                        <span className="legend-swatch sorted" />
+                        Sorted
+                      </span>
+                      <span className="legend-item">
+                        <span className="legend-swatch pivot" />
+                        Pivot
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="stage-canvas-frame">
+                    <StageCanvas step={currentStep} />
+                  </div>
+                </div>
+              </main>
+
+              <RightPanel
+                algorithm={activeAlgorithm}
+                activeLine={currentStep?.pseudocodeLine ?? 0}
+              />
+            </div>
+
+            <TimelineScrubber player={player} steps={steps} />
+          </>
+        )}
+
+        {activeView === 'compare' && (
+          <main className="placeholder-view">
+            <div className="placeholder-box">
+              <h1>Compare Sorting Algorithms</h1>
+              <p>Benchmark suite arrives in Phase 2 alongside Selection, Merge, and Quick Sort.</p>
+            </div>
+          </main>
+        )}
+
+        {activeView === 'quiz' && (
+          <main className="placeholder-view">
+            <div className="placeholder-box">
+              <h1>Quiz Mode: Predict the Next Step</h1>
+              <p>Interactive prediction mode arrives in Phase 6 after all algorithms are ready.</p>
+            </div>
+          </main>
+        )}
+
+        {showShortcuts && (
+          <ShortcutsModal onClose={() => setShowShortcuts(false)} />
+        )}
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;
