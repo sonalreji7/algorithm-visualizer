@@ -245,7 +245,7 @@ export function ComparePage() {
               </div>
               <div className="hbar-list">
                 {chartRows.map((row) => {
-                  const pct = Math.max(2, (row.comparisons / maxComparisons) * 100);
+                  const pct = row.comparisons === 0 ? 0 : Math.max(2, (row.comparisons / maxComparisons) * 100);
                   return (
                     <div key={row.algorithmId} className="hbar-row">
                       <span className="hbar-label">{row.algorithmName}</span>
@@ -271,7 +271,7 @@ export function ComparePage() {
               </div>
               <div className="hbar-list">
                 {chartRows.map((row) => {
-                  const pct = Math.max(2, (row.writes / maxWrites) * 100);
+                  const pct = row.writes === 0 ? 0 : Math.max(2, (row.writes / maxWrites) * 100);
                   return (
                     <div key={row.algorithmId} className="hbar-row">
                       <span className="hbar-label">{row.algorithmName}</span>
@@ -297,7 +297,7 @@ export function ComparePage() {
               </div>
               <div className="hbar-list">
                 {chartRows.map((row) => {
-                  const pct = Math.max(2, (row.runtimeMs / maxRuntime) * 100);
+                  const pct = row.runtimeMs === 0 ? 0 : Math.max(2, (row.runtimeMs / maxRuntime) * 100);
                   return (
                     <div key={row.algorithmId} className="hbar-row">
                       <span className="hbar-label">{row.algorithmName}</span>

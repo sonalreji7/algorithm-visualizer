@@ -302,8 +302,12 @@ export function runSortBenchmark(
       const runner = RUNNERS[algoId];
       if (!algo || !runner) continue;
 
+      const iterations = size <= 250 ? 25 : size <= 600 ? 8 : 3;
+      let metrics = runner(baseInput);
       const t0 = performance.now();
-      const metrics = runner(baseInput);
+      for (let it = 0; it < iterations; it++) {
+        metrics = runner(baseInput);
+      }
       const t1 = performance.now();
 
       results.push({
@@ -313,7 +317,7 @@ export function runSortBenchmark(
         size,
         comparisons: metrics.comparisons,
         writes: metrics.writes,
-        runtimeMs: Number((t1 - t0).toFixed(3)),
+        runtimeMs: Number(((t1 - t0) / iterations).toFixed(4)),
       });
     }
   }

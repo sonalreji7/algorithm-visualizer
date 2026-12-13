@@ -11,6 +11,7 @@ import { StageCanvas } from './components/StageCanvas';
 import { InputToolbar } from './components/InputToolbar';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { ComparePage } from './components/ComparePage';
+import { QuizPage } from './components/QuizPage';
 import './App.css';
 
 function parseRoute(pathname: string): { view: AppView; algoId: string } {
@@ -248,12 +249,15 @@ export function App() {
         {activeView === 'compare' && <ComparePage />}
 
         {activeView === 'quiz' && (
-          <main className="placeholder-view">
-            <div className="placeholder-box">
-              <h1>Quiz Mode: Predict the Next Step</h1>
-              <p>Interactive prediction mode arrives in Phase 6 after all algorithms are ready.</p>
-            </div>
-          </main>
+          <QuizPage
+            activeAlgo={activeAlgorithm}
+            onSelectAlgo={(algo) => {
+              setActiveAlgoId(algo.id);
+              setInput(algo.defaultInput());
+            }}
+            isRailOpen={isRailOpen}
+            onCloseRail={() => setIsRailOpen(false)}
+          />
         )}
 
         {showShortcuts && (
