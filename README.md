@@ -1,0 +1,110 @@
+# Algorithm Visualizer
+
+An interactive, video-editor-inspired algorithm and data structure visualizer built with React, strict TypeScript, Vite, Motion, and Vitest. Designed around a shared timeline player, pure step-generator modules, and stable element IDs so array swaps, linked-list mutations, tree rotations, hash chains, and graph traversals animate smoothly without backend dependencies.
+
+## Live Demo
+
+- **Repository**: [github.com/sonalreji7/algorithm-visualizer](https://github.com/sonalreji7/algorithm-visualizer)
+- **Vercel Deployment**: Configured with SPA routing in [vercel.json](./vercel.json) (`team_lHWp2P1iZHtskJ6ODIamu07G` / `algorithm-visualizer`); awaiting manual production deployment on Vercel before adding the live URL to the GitHub repository About section.
+
+## Screenshots
+
+### Studio Workspace (Sorting & Pseudocode Inspector)
+![Studio Bubble Sort Visualization](./docs/screenshots/studio-bubble-sort.png)
+
+### Linear Data Structures (Doubly Linked List)
+![Doubly Linked List Operations](./docs/screenshots/linear-doubly-list.png)
+
+### Trees & Hashing (Separate-Chaining Hash Table)
+![Hash Table Separate Chaining](./docs/screenshots/hash-table.png)
+
+### Compare Page (Sorting Benchmarks)
+![Sorting Benchmark Charts and Results Table](./docs/screenshots/compare-benchmark.png)
+
+## Features
+
+- **Video-Editor Studio Layout (`/algo/:id`)**:
+  - **Left Rail**: 26 algorithms grouped across Sorting, Searching, Linear Structures, Trees & Hashing, and Graphs.
+  - **Center Stage**: Validated custom input controls, random data generator, operation selectors for data structures, custom graph edge/weight/start-node parser, live comparison and swap/write counters, color-coded state legend, and animated canvas (`ArrayStage`, `LinearStage`, `TreeStage`, `HashTableStage`, `GraphStage`).
+  - **Right Panel**: Synchronized pseudocode viewer highlighting the active step line, plus Best / Average / Worst time and Space complexity breakdown.
+  - **Bottom Timeline Scrubber**: Play/pause, step forward/back, reset, jump to end, speed selector (`0.25x`, `0.5x`, `1x`, `2x`, `4x`), and direct frame scrubbing.
+- **Sorting Comparison Benchmark (`/compare`)**:
+  - Benchmarks any selection of the 8 sorting algorithms across `Random`, `Sorted`, and `Reversed` arrays at user-defined sizes (`5–1500` or presets `25, 50, 100, 250, 500`).
+  - Displays horizontal metric bar charts (Comparisons, Writes / Swaps, Runtime in ms) and a sortable results table.
+- **Interactive Quiz Mode (`/quiz`)**:
+  - **"Predict the Next Step"** checkpoints pause the execution trace before key transitions (comparisons, swaps, rotations, visits, insertions, deletions) and challenge you to predict the next action with score tracking and line-level explanations.
+- **Accessibility & Motion**:
+  - Keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump, `R` random input, `?` shortcuts dialog), visible focus rings, ARIA live step captions, responsive mobile drawer, and `<MotionConfig reducedMotion="user">` support.
+
+## Complexity Reference
+
+| Category | Algorithm | Best Time | Average Time | Worst Time | Space |
+| --- | --- | --- | --- | --- | --- |
+| Sorting | Bubble Sort | `O(n)` | `O(n²)` | `O(n²)` | `O(1)` |
+| Sorting | Selection Sort | `O(n²)` | `O(n²)` | `O(n²)` | `O(1)` |
+| Sorting | Merge Sort | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(n)` |
+| Sorting | Quick Sort | `O(n log n)` | `O(n log n)` | `O(n²)` | `O(log n)` |
+| Sorting | Insertion Sort | `O(n)` | `O(n²)` | `O(n²)` | `O(1)` |
+| Sorting | Heap Sort | `O(n log n)` | `O(n log n)` | `O(n log n)` | `O(1)` |
+| Sorting | Counting Sort | `O(n + k)` | `O(n + k)` | `O(n + k)` | `O(n + k)` |
+| Sorting | Radix Sort | `O(d · (n + k))` | `O(d · (n + k))` | `O(d · (n + k))` | `O(n + k)` |
+| Searching | Linear Search | `O(1)` | `O(n)` | `O(n)` | `O(1)` |
+| Searching | Binary Search | `O(1)` | `O(log n)` | `O(log n)` | `O(1)` |
+| Linear | Stack (LIFO) | `O(1)` | `O(1)` | `O(1)` | `O(n)` |
+| Linear | Queue (FIFO) | `O(1)` | `O(1)` | `O(1)` | `O(n)` |
+| Linear | Circular Queue | `O(1)` | `O(1)` | `O(1)` | `O(k)` |
+| Linear | Singly Linked List | `O(1)` | `O(n)` | `O(n)` | `O(n)` |
+| Linear | Doubly Linked List | `O(1)` | `O(n)` | `O(n)` | `O(n)` |
+| Trees & Hashing | Binary Search Tree | `O(log n)` | `O(log n)` | `O(n)` | `O(n)` |
+| Trees & Hashing | AVL Tree | `O(log n)` | `O(log n)` | `O(log n)` | `O(n)` |
+| Trees & Hashing | Min-Heap | `O(1)` | `O(log n)` | `O(log n)` | `O(n)` |
+| Trees & Hashing | Trie (Prefix Tree) | `O(m)` | `O(m)` | `O(m)` | `O(ALPHABET · N)` |
+| Trees & Hashing | Hash Table | `O(1)` | `O(1)` | `O(n)` | `O(n)` |
+| Graphs | Breadth-First Search | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
+| Graphs | Depth-First Search | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
+| Graphs | Dijkstra's Shortest Path | `O((V + E) log V)` | `O((V + E) log V)` | `O((V + E) log V)` | `O(V)` |
+| Graphs | Prim's MST | `O(E log V)` | `O(E log V)` | `O(E log V)` | `O(V)` |
+| Graphs | Kruskal's MST | `O(E log E)` | `O(E log E)` | `O(E log E)` | `O(V)` |
+| Graphs | Topological Sort | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
+
+## Architecture
+
+1. **Core Contract (`src/core/types.ts`)**:
+   Every algorithm exports an `AlgorithmModule` whose `generate(input)` function is a pure computation returning `AlgorithmStep[]`. Each `AlgorithmStep` captures an immutable snapshot of `data` (`array`, `linear`, `tree`, `hash-table`, or `graph`), `highlights`, active `pseudocodeLine`, explanatory `message`, cumulative `comparisons` / `swaps` counts, and semantic `action`.
+2. **Shared Player (`src/player/usePlayer.ts`)**:
+   A single React hook drives playback (`play`, `pause`, `togglePlay`, `stepForward`, `stepBack`, `seek`, `reset`, `jumpToEnd`, `setSpeed`) across any `AlgorithmStep[]` timeline. Neither `usePlayer` nor `TimelineScrubber` contains algorithm-specific logic.
+3. **Stage Renderer (`src/components/StageCanvas.tsx`)**:
+   Dispatches on `step.data.kind` to render `ArrayStage`, `LinearStage`, `TreeStage`, `HashTableStage`, or `GraphStage` with stable Motion `key` IDs for smooth physical transitions.
+4. **Central Registry (`src/algorithms/registry.ts`)**:
+   Lists all registered `AlgorithmModule` entries in `ALGORITHMS`, automatically populating the Left Rail, Studio router (`/algo/:id`), and Quiz Mode checkpoints.
+
+## How to Add an Algorithm
+
+Adding a new algorithm requires no changes to the player (`src/player/usePlayer.ts`):
+
+1. **Create a module file** under `src/algorithms/<category>/<yourAlgo>.ts` that implements `AlgorithmModule` from `src/core/types.ts` (using one of the existing `DataState` variants: `'array'`, `'linear'`, `'tree'`, `'hash-table'`, or `'graph'`).
+2. **Assign stable element IDs** (for example via `createArrayItems`) so swapped bars or moving nodes retain their identity across steps.
+3. **Register it** by importing and appending your module to `ALGORITHMS` in `src/algorithms/registry.ts`.
+4. **Add unit tests** covering empty, single-element, duplicate, and typical inputs in Vitest (`src/**/*.test.ts`).
+
+## Local Setup
+
+```bash
+git clone https://github.com/sonalreji7/algorithm-visualizer.git
+cd algorithm-visualizer
+npm install
+npm run dev
+```
+
+## Scripts & Tests
+
+- `npm run dev` — Start local Vite development server
+- `npm run typecheck` — Run strict TypeScript checking (`tsc --noEmit`)
+- `npm test` — Run all Vitest unit tests (`vitest run`)
+- `npm run build` — Run TypeScript check and production Vite bundle (`tsc --noEmit && vite build`)
+
+All 8 Vitest suites (53 tests) run automatically in GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request to `main`, covering input validation, sorting (empty/single/duplicate/reversed/random), searching, linear structures, trees & hashing, graphs, sorting benchmarks, and quiz checkpoint generation.
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
