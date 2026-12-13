@@ -10,6 +10,7 @@ import { TimelineScrubber } from './components/TimelineScrubber';
 import { StageCanvas } from './components/StageCanvas';
 import { InputToolbar } from './components/InputToolbar';
 import { ShortcutsModal } from './components/ShortcutsModal';
+import { ComparePage } from './components/ComparePage';
 import './App.css';
 
 function parseRoute(pathname: string): { view: AppView; algoId: string } {
@@ -243,14 +244,7 @@ export function App() {
           </>
         )}
 
-        {activeView === 'compare' && (
-          <main className="placeholder-view">
-            <div className="placeholder-box">
-              <h1>Compare Sorting Algorithms</h1>
-              <p>Benchmark suite arrives in Phase 2 alongside Selection, Merge, and Quick Sort.</p>
-            </div>
-          </main>
-        )}
+        {activeView === 'compare' && <ComparePage />}
 
         {activeView === 'quiz' && (
           <main className="placeholder-view">

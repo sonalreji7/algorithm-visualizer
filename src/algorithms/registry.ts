@@ -1,5 +1,8 @@
 import type { AlgorithmCategory, AlgorithmModule } from '../core/types';
 import { bubbleSortModule } from './sorting/bubbleSort';
+import { selectionSortModule } from './sorting/selectionSort';
+import { mergeSortModule } from './sorting/mergeSort';
+import { quickSortModule } from './sorting/quickSort';
 
 export interface CategoryMeta {
   id: AlgorithmCategory;
@@ -16,6 +19,9 @@ export const CATEGORIES: CategoryMeta[] = [
 
 export const ALGORITHMS: AlgorithmModule[] = [
   bubbleSortModule,
+  selectionSortModule,
+  mergeSortModule,
+  quickSortModule,
 ];
 
 export function getAlgorithmById(id: string): AlgorithmModule | undefined {
