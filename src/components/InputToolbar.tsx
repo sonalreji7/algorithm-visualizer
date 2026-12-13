@@ -7,6 +7,7 @@ import type {
   OperationSpec,
 } from '../core/types';
 import { parseNumberList } from '../core/utils';
+import { formatEdgesText, parseCustomGraph } from '../algorithms/graphs/graphHelpers';
 
 interface InputToolbarProps {
   algorithm: AlgorithmModule;
@@ -118,6 +119,8 @@ export function InputToolbar({
   onRandomize,
 }: InputToolbarProps) {
   const [textValue, setTextValue] = useState('');
+  const [targetValue, setTargetValue] = useState('47');
+  const [startNodeValue, setStartNodeValue] = useState('A');
   const [opChoice, setOpChoice] = useState<OpChoice>('push');
   const [opVal, setOpVal] = useState('42');
   const [opIdx, setOpIdx] = useState('1');
@@ -127,6 +130,12 @@ export function InputToolbar({
     setError(null);
     if (currentInput.kind === 'array') {
       setTextValue(currentInput.values.join(', '));
+    } else if (currentInput.kind === 'array-target') {
+      setTextValue(currentInput.values.join(', '));
+      setTargetValue(String(currentInput.target));
+    } else if (currentInput.kind === 'graph') {
+      setTextValue(formatEdgesText(currentInput.graph.edges, currentInput.graph.weighted));
+      setStartNodeValue(currentInput.graph.startNode);
     } else if (currentInput.kind === 'linear-ops' || currentInput.kind === 'tree-ops') {
       setTextValue(currentInput.values.join(', '));
       const ops = getOpsForAlgo(algorithm.id);
@@ -198,6 +207,171 @@ export function InputToolbar({
         </form>
         {error && (
           <p id="input-error-msg" className="input-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (algorithm.inputKind === 'array-target' && currentInput.kind === 'array-target') {
+    const handleSearchSubmit = (e: FormEvent) => {
+      e.preventDefault();
+      const parsed = parseNumberList(textValue, {
+        minLen: 0,
+        maxLen: 24,
+        minVal: -999,
+        maxVal: 999,
+      });
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      const tTrim = targetValue.trim();
+      if (!/^-?\d+$/.test(tTrim)) {
+        setError('Target must be an integer.');
+        return;
+      }
+      const targetNum = Number(tTrim);
+      if (targetNum < -999 || targetNum > 999) {
+        setError('Target must be between -999 and 999.');
+        return;
+      }
+      setError(null);
+      onApplyInput({ kind: 'array-target', values: parsed.values, target: targetNum });
+    };
+
+    return (
+      <div className="input-toolbar">
+        <form className="input-form" onSubmit={handleSearchSubmit} noValidate>
+          <label htmlFor="search-array-input" className="input-label">
+            Array
+          </label>
+          <input
+            id="search-array-input"
+            type="text"
+            className={`studio-input mono ${error ? 'has-error' : ''}`}
+            value={textValue}
+            onChange={(e) => {
+              setTextValue(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="e.g. 7, 14, 21, 35, 48"
+          />
+          <label htmlFor="search-target-input" className="input-label">
+            Target
+          </label>
+          <input
+            id="search-target-input"
+            type="text"
+            className="studio-input mono tiny-input"
+            value={targetValue}
+            onChange={(e) => {
+              setTargetValue(e.target.value);
+              if (error) setError(null);
+            }}
+          />
+          <button type="submit" className="studio-btn">
+            <Check size={14} />
+            <span>Search</span>
+          </button>
+          <button
+            type="button"
+            className="studio-btn secondary"
+            onClick={() => {
+              setError(null);
+              onRandomize();
+            }}
+            title="Generate random data (R)"
+          >
+            <Shuffle size={14} />
+            <span>Random</span>
+          </button>
+        </form>
+        {error && (
+          <p className="input-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (algorithm.inputKind === 'graph' && currentInput.kind === 'graph') {
+    const needsStart = algorithm.id !== 'kruskal' && algorithm.id !== 'topological-sort';
+    const handleGraphSubmit = (e: FormEvent) => {
+      e.preventDefault();
+      const parsed = parseCustomGraph(textValue, needsStart ? startNodeValue : '', {
+        directed: currentInput.graph.directed,
+        weighted: currentInput.graph.weighted,
+        allowNegative: false,
+      });
+      if (!parsed.ok) {
+        setError(parsed.error);
+        return;
+      }
+      setError(null);
+      onApplyInput({ kind: 'graph', graph: parsed.graph });
+    };
+
+    return (
+      <div className="input-toolbar">
+        <form className="input-form" onSubmit={handleGraphSubmit} noValidate>
+          <label htmlFor="graph-edges-input" className="input-label">
+            Edges
+          </label>
+          <input
+            id="graph-edges-input"
+            type="text"
+            className={`studio-input mono ${error ? 'has-error' : ''}`}
+            value={textValue}
+            onChange={(e) => {
+              setTextValue(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder={
+              currentInput.graph.weighted
+                ? 'e.g. A-B:4, A-C:2, B-C:1'
+                : 'e.g. A-B, A-C, B-D'
+            }
+          />
+          {needsStart && (
+            <>
+              <label htmlFor="graph-start-input" className="input-label">
+                Start
+              </label>
+              <input
+                id="graph-start-input"
+                type="text"
+                className="studio-input mono tiny-input"
+                value={startNodeValue}
+                onChange={(e) => {
+                  setStartNodeValue(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder="A"
+              />
+            </>
+          )}
+          <button type="submit" className="studio-btn">
+            <Check size={14} />
+            <span>Apply</span>
+          </button>
+          <button
+            type="button"
+            className="studio-btn secondary"
+            onClick={() => {
+              setError(null);
+              onRandomize();
+            }}
+            title="Generate random graph (R)"
+          >
+            <Shuffle size={14} />
+            <span>Random</span>
+          </button>
+        </form>
+        {error && (
+          <p className="input-error" role="alert">
             {error}
           </p>
         )}

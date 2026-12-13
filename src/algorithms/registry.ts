@@ -3,6 +3,12 @@ import { bubbleSortModule } from './sorting/bubbleSort';
 import { selectionSortModule } from './sorting/selectionSort';
 import { mergeSortModule } from './sorting/mergeSort';
 import { quickSortModule } from './sorting/quickSort';
+import { insertionSortModule } from './sorting/insertionSort';
+import { heapSortModule } from './sorting/heapSort';
+import { countingSortModule } from './sorting/countingSort';
+import { radixSortModule } from './sorting/radixSort';
+import { linearSearchModule } from './searching/linearSearch';
+import { binarySearchModule } from './searching/binarySearch';
 import { stackModule } from './linear/stack';
 import { queueModule } from './linear/queue';
 import { circularQueueModule } from './linear/circularQueue';
@@ -13,6 +19,12 @@ import { avlModule } from './trees/avl';
 import { minHeapModule } from './trees/minHeap';
 import { trieModule } from './trees/trie';
 import { hashTableModule } from './trees/hashTable';
+import { bfsModule } from './graphs/bfs';
+import { dfsModule } from './graphs/dfs';
+import { dijkstraModule } from './graphs/dijkstra';
+import { primModule } from './graphs/prim';
+import { kruskalModule } from './graphs/kruskal';
+import { topologicalSortModule } from './graphs/topologicalSort';
 
 export interface CategoryMeta {
   id: AlgorithmCategory;
@@ -32,6 +44,12 @@ export const ALGORITHMS: AlgorithmModule[] = [
   selectionSortModule,
   mergeSortModule,
   quickSortModule,
+  insertionSortModule,
+  heapSortModule,
+  countingSortModule,
+  radixSortModule,
+  linearSearchModule,
+  binarySearchModule,
   stackModule,
   queueModule,
   circularQueueModule,
@@ -42,6 +60,12 @@ export const ALGORITHMS: AlgorithmModule[] = [
   minHeapModule,
   trieModule,
   hashTableModule,
+  bfsModule,
+  dfsModule,
+  dijkstraModule,
+  primModule,
+  kruskalModule,
+  topologicalSortModule,
 ];
 
 export function getAlgorithmById(id: string): AlgorithmModule | undefined {
