@@ -68,3 +68,33 @@ export function generateRandomIntArray(
   }
   return result;
 }
+
+export function encodeShareInput(input: unknown): string {
+  try {
+    const json = JSON.stringify(input);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function decodeShareInput<T = unknown>(encoded: string): T | null {
+  try {
+    if (!encoded || encoded.length > 4096) return null;
+    const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+    const bin = atob(base64 + pad);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json) as { kind?: unknown };
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.kind !== 'string') {
+      return null;
+    }
+    return parsed as T;
+  } catch {
+    return null;
+  }
+}

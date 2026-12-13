@@ -54,6 +54,8 @@ export function generateHashTableSteps(
   let comparisons = 0;
   let swaps = 0;
 
+  const totalEntries = () => buckets.reduce((sum, b) => sum + b.entries.length, 0);
+
   const pushStep = (
     pseudocodeLine: number,
     message: string,
@@ -65,6 +67,8 @@ export function generateHashTableSteps(
       index: steps.length,
       data: {
         kind: 'hash-table',
+        mode: 'chaining',
+        loadFactor: Number((totalEntries() / cap).toFixed(2)),
         capacity: cap,
         buckets: buckets.map((b) => ({
           index: b.index,

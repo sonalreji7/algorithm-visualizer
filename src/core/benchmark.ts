@@ -325,4 +325,73 @@ export function runSortBenchmark(
   return results;
 }
 
+export interface ScalingPoint {
+  size: number;
+  comparisons: number;
+  writes: number;
+  runtimeMs: number;
+}
+
+export interface ScalingSeries {
+  algorithmId: string;
+  algorithmName: string;
+  points: ScalingPoint[];
+}
+
+export const SCALING_SIZES = [20, 50, 100, 200, 400] as const;
+
+export function runScalingBenchmark(
+  algorithmIds: readonly string[],
+  distribution: InputDistribution,
+  sizes: readonly number[] = SCALING_SIZES,
+): ScalingSeries[] {
+  const available = getAvailableSortAlgorithms();
+  const seriesMap = new Map<string, ScalingSeries>();
+
+  for (const algoId of algorithmIds) {
+    const algo = available.find((a) => a.id === algoId);
+    if (!algo) continue;
+    seriesMap.set(algoId, {
+      algorithmId: algo.id,
+      algorithmName: algo.name,
+      points: [],
+    });
+  }
+
+  for (const size of sizes) {
+    const baseInput = generateDistributionArray(distribution, size);
+    for (const algoId of algorithmIds) {
+      const series = seriesMap.get(algoId);
+      const runner = RUNNERS[algoId];
+      if (!series || !runner) continue;
+
+      const iterations = size <= 100 ? 15 : 5;
+      let metrics = runner(baseInput);
+      const t0 = performance.now();
+      for (let it = 0; it < iterations; it++) {
+        metrics = runner(baseInput);
+      }
+      const t1 = performance.now();
+
+      series.points.push({
+        size,
+        comparisons: metrics.comparisons,
+        writes: metrics.writes,
+        runtimeMs: Number(((t1 - t0) / iterations).toFixed(4)),
+      });
+    }
+  }
+
+  return Array.from(seriesMap.values());
+}
+
+export function resultsToCsv(results: readonly BenchmarkResult[]): string {
+  const header = 'algorithm_id,algorithm_name,distribution,size,comparisons,writes,runtime_ms';
+  const rows = results.map(
+    (r) =>
+      `${r.algorithmId},"${r.algorithmName}",${r.distribution},${r.size},${r.comparisons},${r.writes},${r.runtimeMs}`,
+  );
+  return [header, ...rows].join('\n');
+}
+
 export const BENCHMARK_RUNNERS = RUNNERS;

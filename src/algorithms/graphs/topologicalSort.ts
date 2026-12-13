@@ -1,5 +1,5 @@
 import type { AlgorithmInput, AlgorithmModule, AlgorithmStep, GraphInput, HighlightRole } from '../../core/types';
-import { findEdgeId, layoutGraphNodes, randomConnectedGraph, serializeGraphEdges } from './graphHelpers';
+import { findEdgeId, layoutDagNodes, randomConnectedGraph, serializeGraphEdges } from './graphHelpers';
 
 const PSEUDOCODE = [
   'procedure topologicalSort(DAG)',
@@ -60,7 +60,7 @@ export function generateTopologicalSortSteps(graph: GraphInput): AlgorithmStep[]
         kind: 'graph',
         directed: true,
         weighted: false,
-        nodes: layoutGraphNodes(nodes, undefined, inDegRecord()),
+        nodes: layoutDagNodes(nodes, edges, inDegRecord()),
         edges: edgeStates,
         frontier: queue.map((id) => ({ id, label: id })),
         order: [...order],

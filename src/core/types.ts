@@ -57,7 +57,7 @@ export interface TreeEdgeState {
 
 export interface TreeDataState {
   kind: 'tree';
-  variant: 'bst' | 'avl' | 'heap' | 'trie';
+  variant: 'bst' | 'avl' | 'heap' | 'trie' | 'union-find';
   nodes: TreeNodeState[];
   edges: TreeEdgeState[];
   arrayMirror?: ArrayItem[];
@@ -71,6 +71,8 @@ export interface HashEntry {
 
 export interface HashTableDataState {
   kind: 'hash-table';
+  mode?: 'chaining' | 'probing';
+  loadFactor?: number;
   buckets: Array<{ index: number; entries: HashEntry[] }>;
   probeSequence?: number[];
   capacity: number;
@@ -103,12 +105,29 @@ export interface GraphDataState {
   totalWeight?: number;
 }
 
+export interface GridCellPos {
+  row: number;
+  col: number;
+}
+
+export interface GridDataState {
+  kind: 'grid';
+  rows: number;
+  cols: number;
+  start: GridCellPos;
+  goal: GridCellPos;
+  walls: string[];
+  costs?: Record<string, string>;
+  pathLength?: number;
+}
+
 export type DataState =
   | ArrayDataState
   | LinearDataState
   | TreeDataState
   | HashTableDataState
-  | GraphDataState;
+  | GraphDataState
+  | GridDataState;
 
 export type StepActionKind =
   | 'init'
@@ -171,7 +190,9 @@ export type OperationSpec =
   | { kind: 'delete-word'; word: string }
   | { kind: 'hash-insert'; key: string }
   | { kind: 'hash-search'; key: string }
-  | { kind: 'hash-delete'; key: string };
+  | { kind: 'hash-delete'; key: string }
+  | { kind: 'union'; a: number; b: number }
+  | { kind: 'find'; node: number };
 
 export interface GraphEdgeInput {
   from: string;
@@ -200,7 +221,15 @@ export type AlgorithmInput =
     }
   | { kind: 'tree-ops'; values: (number | string)[]; operation: OperationSpec }
   | { kind: 'hash-ops'; keys: string[]; capacity: number; operation: OperationSpec }
-  | { kind: 'graph'; graph: GraphInput };
+  | { kind: 'graph'; graph: GraphInput }
+  | {
+      kind: 'grid';
+      rows: number;
+      cols: number;
+      start: GridCellPos;
+      goal: GridCellPos;
+      walls: string[];
+    };
 
 export interface AlgorithmModule {
   id: string;

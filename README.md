@@ -27,15 +27,16 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 ## Features
 
 - **Video-Editor Studio Layout (`/algo/:id`)**:
-  - **Left Rail**: 26 algorithms grouped across Sorting, Searching, Linear Structures, Trees & Hashing, and Graphs (collapsible drawer on smaller screens).
-  - **Center Stage**: Validated custom input controls, random data generator, specific operation triggers (`Push`, `Pop`, `Enqueue`, `Insert`, `Delete`, `Search`, traversals), custom graph edge/weight/start-node parser, live comparison/write counters, canvas zoom controls (`50%–200%`), `Replay` + step nudges + speed selector (`0.25x–4x`), and animated stage renderers (`ArrayStage`, `LinearStage` with circular nodes for linked lists & queues, `TreeStage`, `HashTableStage`, `GraphStage`).
+  - **Left Rail**: Searchable catalog of 31 algorithms grouped across Sorting, Searching, Linear Structures, Trees & Hashing, and Graphs (collapsible drawer on smaller screens).
+  - **Center Stage**: Validated custom input controls, random data generator, one-click operation pills (`Push`, `Pop`, `Enqueue`, `Insert`, `Delete`, `Search`, `Union`, `Find`, traversals), custom graph edge/weight/start-node parser (supporting negative weights in Bellman-Ford), interactive A\* obstacle grid, draggable graph nodes, live comparison/write counters, canvas zoom (`50%–200%`) + drag-to-pan, `Replay` + step nudges + speed selector (`0.25x–4x`), shareable input links (`?input=...`), and animated stage renderers (`ArrayStage`, `LinearStage` with circular nodes for linked lists & queues, `TreeStage`, `HashTableStage`, `GraphStage`, `GridStage`).
   - **Right Panel**: Synchronized pseudocode viewer highlighting the active step line, plus Best / Average / Worst time and Space complexity breakdown.
   - **Action-Integrated Playback**: Running any operation (`Apply`, `Search`, `Push`, `Insert`, `Delete`, `Random`, etc.) automatically plays the step-by-step animation, with an explicit `Replay` control and `<` / `>` step inspection buttons.
 - **Sorting Comparison Benchmark (`/compare`)**:
-  - Benchmarks any selection of the 8 sorting algorithms across `Random`, `Sorted`, and `Reversed` arrays at user-defined sizes (`5–1500` or presets `25, 50, 100, 250, 500`).
-  - Displays horizontal metric bar charts (Comparisons, Writes / Swaps, Runtime in ms) and a sortable results table.
+  - **Metric Bars**: Off-main-thread Web Worker benchmarks across any selection of the 8 sorting algorithms (`Random`, `Sorted`, `Reversed`, sizes `5–3000` or presets `25–1000`), sortable results table, and CSV export.
+  - **Scaling Curves**: Multi-size growth polyline chart (`n = 20..400`) visualizing Comparisons and Runtime curves side-by-side.
+  - **Live Duel**: Side-by-side animated race running any two sorting algorithms simultaneously on identical inputs.
 - **Interactive Quiz Mode (`/quiz`)**:
-  - **"Predict the Next Step"** checkpoints pause the execution trace before key transitions (comparisons, swaps, rotations, visits, insertions, deletions) and challenge you to predict the next action with score tracking and line-level explanations.
+  - **"Predict the Next Step"** checkpoints with scope filtering (`Current`, `Sorting`, `Trees & Hash`, `Graphs`, `All Mixed`), optional pseudocode line `Hint` toggle, and persistent `Best Streak` tracking via `localStorage`.
 - **Accessibility & Motion**:
   - Keyboard shortcuts (`Space` replay, `Left`/`Right` step, `Home`/`End` jump, `R` random input, `?` shortcuts dialog), visible focus rings, ARIA live step captions, responsive mobile layout, and `<MotionConfig reducedMotion="user">` support.
 
@@ -53,6 +54,7 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 | Sorting | Radix Sort | `O(d · (n + k))` | `O(d · (n + k))` | `O(d · (n + k))` | `O(n + k)` |
 | Searching | Linear Search | `O(1)` | `O(n)` | `O(n)` | `O(1)` |
 | Searching | Binary Search | `O(1)` | `O(log n)` | `O(log n)` | `O(1)` |
+| Searching | Jump Search | `O(1)` | `O(√n)` | `O(√n)` | `O(1)` |
 | Linear | Stack (LIFO) | `O(1)` | `O(1)` | `O(1)` | `O(n)` |
 | Linear | Queue (FIFO) | `O(1)` | `O(1)` | `O(1)` | `O(n)` |
 | Linear | Circular Queue | `O(1)` | `O(1)` | `O(1)` | `O(k)` |
@@ -62,13 +64,17 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 | Trees & Hashing | AVL Tree | `O(log n)` | `O(log n)` | `O(log n)` | `O(n)` |
 | Trees & Hashing | Min-Heap | `O(1)` | `O(log n)` | `O(log n)` | `O(n)` |
 | Trees & Hashing | Trie (Prefix Tree) | `O(m)` | `O(m)` | `O(m)` | `O(ALPHABET · N)` |
-| Trees & Hashing | Hash Table | `O(1)` | `O(1)` | `O(n)` | `O(n)` |
+| Trees & Hashing | Hash Table (Chaining) | `O(1)` | `O(1)` | `O(n)` | `O(n)` |
+| Trees & Hashing | Hash Table (Linear Probing) | `O(1)` | `O(1 / (1 - α))` | `O(n)` | `O(n)` |
+| Trees & Hashing | Union-Find (Disjoint Set) | `O(1)` | `O(α(n))` | `O(α(n))` | `O(n)` |
 | Graphs | Breadth-First Search | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
 | Graphs | Depth-First Search | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
 | Graphs | Dijkstra's Shortest Path | `O((V + E) log V)` | `O((V + E) log V)` | `O((V + E) log V)` | `O(V)` |
+| Graphs | Bellman-Ford Shortest Path | `O(E)` | `O(V · E)` | `O(V · E)` | `O(V)` |
 | Graphs | Prim's MST | `O(E log V)` | `O(E log V)` | `O(E log V)` | `O(V)` |
 | Graphs | Kruskal's MST | `O(E log E)` | `O(E log E)` | `O(E log E)` | `O(V)` |
 | Graphs | Topological Sort | `O(V + E)` | `O(V + E)` | `O(V + E)` | `O(V)` |
+| Graphs | A\* Grid Pathfinding | `O(E)` | `O(E log V)` | `O(b^d)` | `O(V)` |
 
 ## Architecture
 
@@ -106,7 +112,7 @@ npm run dev
 - `npm test` — Run all Vitest unit tests (`vitest run`)
 - `npm run build` — Run TypeScript check and production Vite bundle (`tsc --noEmit && vite build`)
 
-All 8 Vitest suites (53 tests) run automatically in GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request to `main`, covering input validation, sorting (empty/single/duplicate/reversed/random), searching, linear structures, trees & hashing, graphs, sorting benchmarks, and quiz checkpoint generation.
+All 10 Vitest suites (65 tests) run automatically in GitHub Actions (`.github/workflows/ci.yml`) on every push and pull request to `main`, covering input validation, sorting (empty/single/duplicate/reversed/random), searching, linear structures, trees & hashing, graphs (including negative weights, cycles, DAG layouts, and A\* grid obstacles), sorting benchmarks/scaling/CSV, quiz checkpoint generation, and JSDOM UI components.
 
 ## License
 

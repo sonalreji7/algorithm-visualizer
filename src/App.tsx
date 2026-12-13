@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RotateCcw, StepBack, StepForward } from 'lucide-react';
+import { Check, RotateCcw, Share2, StepBack, StepForward } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { ALGORITHMS, getAlgorithmById } from './algorithms/registry';
-import type { AlgorithmInput, AlgorithmModule } from './core/types';
+import type { AlgorithmInput, AlgorithmModule, GridCellPos } from './core/types';
+import { decodeShareInput, encodeShareInput } from './core/utils';
 import { PLAYBACK_SPEEDS, usePlayer } from './player/usePlayer';
 import { TopBar, type AppView } from './components/TopBar';
 import { LeftRail } from './components/LeftRail';
@@ -35,15 +36,24 @@ export function App() {
   const [activeAlgoId, setActiveAlgoId] = useState<string>(initialRoute.algoId);
   const [isRailOpen, setIsRailOpen] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   const activeAlgorithm = useMemo<AlgorithmModule>(
     () => getAlgorithmById(activeAlgoId) ?? ALGORITHMS[0]!,
     [activeAlgoId],
   );
 
-  const [input, setInput] = useState<AlgorithmInput>(() =>
-    activeAlgorithm.defaultInput(),
-  );
+  const [input, setInput] = useState<AlgorithmInput>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get('input');
+    if (shared) {
+      const decoded = decodeShareInput<AlgorithmInput>(shared);
+      if (decoded && decoded.kind === activeAlgorithm.inputKind) {
+        return decoded;
+      }
+    }
+    return activeAlgorithm.defaultInput();
+  });
 
   useEffect(() => {
     const onPopState = () => {
@@ -98,6 +108,34 @@ export function App() {
   const handleRandomize = useCallback(() => {
     setInput(activeAlgorithm.randomInput());
   }, [activeAlgorithm]);
+
+  const handleToggleGridWall = useCallback((cell: GridCellPos) => {
+    setInput((prev) => {
+      if (prev.kind !== 'grid') return prev;
+      const k = `${cell.row},${cell.col}`;
+      if (
+        (cell.row === prev.start.row && cell.col === prev.start.col) ||
+        (cell.row === prev.goal.row && cell.col === prev.goal.col)
+      ) {
+        return prev;
+      }
+      const nextWalls = prev.walls.includes(k)
+        ? prev.walls.filter((w) => w !== k)
+        : [...prev.walls, k];
+      return { ...prev, walls: nextWalls };
+    });
+  }, []);
+
+  const handleShareLink = useCallback(() => {
+    const encoded = encodeShareInput(input);
+    const url = `${window.location.origin}/algo/${activeAlgoId}${encoded ? `?input=${encoded}` : ''}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url);
+    }
+    window.history.replaceState(null, '', `/algo/${activeAlgoId}${encoded ? `?input=${encoded}` : ''}`);
+    setCopiedShare(true);
+    window.setTimeout(() => setCopiedShare(false), 1800);
+  }, [activeAlgoId, input]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -252,6 +290,17 @@ export function App() {
                           </button>
                         ))}
                       </div>
+
+                      <button
+                        type="button"
+                        className="icon-btn share-btn"
+                        onClick={handleShareLink}
+                        aria-label="Copy shareable URL"
+                        title="Copy shareable link with current input"
+                      >
+                        {copiedShare ? <Check size={13} /> : <Share2 size={13} />}
+                        <span className="hide-sm">{copiedShare ? 'Copied' : 'Share'}</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -283,7 +332,7 @@ export function App() {
                   </div>
 
                   <div className="stage-canvas-frame">
-                    <StageCanvas step={currentStep} />
+                    <StageCanvas step={currentStep} onToggleGridWall={handleToggleGridWall} />
                   </div>
                 </div>
               </main>

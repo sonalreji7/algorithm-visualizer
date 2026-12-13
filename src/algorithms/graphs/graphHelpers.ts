@@ -39,6 +39,78 @@ export function layoutGraphNodes(
   });
 }
 
+export function layoutDagNodes(
+  nodeLabels: readonly string[],
+  edges: readonly GraphEdgeInput[],
+  inDegrees?: Record<string, number>,
+): GraphNodeState[] {
+  if (nodeLabels.length <= 1) {
+    return layoutGraphNodes(nodeLabels, undefined, inDegrees);
+  }
+
+  const deg = new Map<string, number>();
+  const adj = new Map<string, string[]>();
+  const layer = new Map<string, number>();
+  for (const n of nodeLabels) {
+    deg.set(n, 0);
+    adj.set(n, []);
+    layer.set(n, 0);
+  }
+  for (const e of edges) {
+    adj.get(e.from)?.push(e.to);
+    deg.set(e.to, (deg.get(e.to) ?? 0) + 1);
+  }
+
+  const q = nodeLabels.filter((n) => (deg.get(n) ?? 0) === 0);
+  const visited = new Set<string>();
+  while (q.length > 0) {
+    const u = q.shift()!;
+    visited.add(u);
+    const lu = layer.get(u) ?? 0;
+    for (const v of adj.get(u) ?? []) {
+      layer.set(v, Math.max(layer.get(v) ?? 0, lu + 1));
+      const next = (deg.get(v) ?? 0) - 1;
+      deg.set(v, next);
+      if (next === 0) q.push(v);
+    }
+  }
+
+  if (visited.size < nodeLabels.length) {
+    return layoutGraphNodes(nodeLabels, undefined, inDegrees);
+  }
+
+  const groups = new Map<number, string[]>();
+  let maxLayer = 0;
+  for (const n of nodeLabels) {
+    const l = layer.get(n) ?? 0;
+    maxLayer = Math.max(maxLayer, l);
+    const list = groups.get(l) ?? [];
+    list.push(n);
+    groups.set(l, list);
+  }
+
+  const xStart = maxLayer === 0 ? 420 : 120;
+  const xSpan = maxLayer === 0 ? 0 : 600;
+
+  return nodeLabels.map((id) => {
+    const l = layer.get(id) ?? 0;
+    const col = groups.get(l) ?? [id];
+    const rowIdx = col.indexOf(id);
+    const x = maxLayer === 0 ? 420 : Math.round(xStart + (l / maxLayer) * xSpan);
+    const y =
+      col.length === 1
+        ? 200
+        : Math.round(95 + (rowIdx / (col.length - 1)) * 210);
+    return {
+      id,
+      label: id,
+      x,
+      y,
+      inDegree: inDegrees?.[id],
+    };
+  });
+}
+
 export function serializeGraphEdges(
   edges: readonly GraphEdgeInput[],
   weighted: boolean,

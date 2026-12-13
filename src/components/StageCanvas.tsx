@@ -1,22 +1,37 @@
 import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import type { AlgorithmStep } from '../core/types';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
+} from 'react';
+import type { AlgorithmStep, GridCellPos } from '../core/types';
 import { ArrayStage } from './ArrayStage';
 import { LinearStage } from './LinearStage';
 import { TreeStage } from './TreeStage';
 import { HashTableStage } from './HashTableStage';
 import { GraphStage } from './GraphStage';
+import { GridStage } from './GridStage';
 
 interface StageCanvasProps {
   step: AlgorithmStep | undefined;
+  onToggleGridWall?: (cell: GridCellPos) => void;
 }
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 
-export function StageCanvas({ step }: StageCanvasProps) {
+export function StageCanvas({ step, onToggleGridWall }: StageCanvasProps) {
   const [zoomIdx, setZoomIdx] = useState(2); // 1.0x default
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const panOrigin = useRef<{
+    clientX: number;
+    clientY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -43,6 +58,52 @@ export function StageCanvas({ step }: StageCanvasProps) {
   const zoom = ZOOM_STEPS[zoomIdx] ?? 1;
   const zoomPct = Math.round(zoom * 100);
 
+  const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1));
+      } else if (e.deltaY > 0) {
+        setZoomIdx((i) => Math.max(0, i - 1));
+      }
+    }
+  };
+
+  const handlePanStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      target.closest('button, input, select, .graph-node-draggable')
+    ) {
+      return;
+    }
+    const el = scrollRef.current;
+    if (!el) return;
+    const canScroll = el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2;
+    if (!canScroll && zoom <= 1) return;
+
+    panOrigin.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+    setIsPanning(true);
+  };
+
+  const handlePanMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isPanning || !panOrigin.current || !scrollRef.current) return;
+    const dx = e.clientX - panOrigin.current.clientX;
+    const dy = e.clientY - panOrigin.current.clientY;
+    scrollRef.current.scrollLeft = panOrigin.current.scrollLeft - dx;
+    scrollRef.current.scrollTop = panOrigin.current.scrollTop - dy;
+  };
+
+  const handlePanEnd = () => {
+    panOrigin.current = null;
+    if (isPanning) setIsPanning(false);
+  };
+
   const renderStage = () => {
     switch (step.data.kind) {
       case 'array':
@@ -55,6 +116,14 @@ export function StageCanvas({ step }: StageCanvasProps) {
         return <HashTableStage data={step.data} highlights={step.highlights} />;
       case 'graph':
         return <GraphStage data={step.data} highlights={step.highlights} />;
+      case 'grid':
+        return (
+          <GridStage
+            data={step.data}
+            highlights={step.highlights}
+            onToggleWall={onToggleGridWall}
+          />
+        );
     }
   };
 
@@ -96,7 +165,15 @@ export function StageCanvas({ step }: StageCanvasProps) {
         </button>
       </div>
 
-      <div ref={scrollRef} className="canvas-scroll-area">
+      <div
+        ref={scrollRef}
+        className={`canvas-scroll-area ${isPanning ? 'is-panning' : zoom > 1 ? 'can-pan' : ''}`}
+        onWheel={handleWheel}
+        onPointerDown={handlePanStart}
+        onPointerMove={handlePanMove}
+        onPointerUp={handlePanEnd}
+        onPointerCancel={handlePanEnd}
+      >
         {scaledReady ? (
           <div
             className="canvas-zoom-sizer"

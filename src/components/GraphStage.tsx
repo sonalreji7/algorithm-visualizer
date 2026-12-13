@@ -1,3 +1,5 @@
+import { RotateCcw } from 'lucide-react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GraphDataState, HighlightRole } from '../core/types';
 import { getRoleColor } from '../core/theme';
 
@@ -8,7 +10,65 @@ interface GraphStageProps {
 
 export function GraphStage({ data, highlights }: GraphStageProps) {
   const { directed, weighted, nodes, edges, frontier, order, totalWeight } = data;
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const nodeSignature = nodes.map((n) => `${n.id}:${n.x},${n.y}`).join('|');
+  const [sigRef, setSigRef] = useState(nodeSignature);
+  const [customPositions, setCustomPositions] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  if (sigRef !== nodeSignature) {
+    setSigRef(nodeSignature);
+    // Preserve custom positions for existing node IDs across steps, drop stale IDs
+    setCustomPositions((prev) => {
+      const next: Record<string, { x: number; y: number }> = {};
+      for (const n of nodes) {
+        if (prev[n.id]) next[n.id] = prev[n.id]!;
+      }
+      return next;
+    });
+  }
+
+  const resolvedNodes = nodes.map((n) => {
+    const pos = customPositions[n.id];
+    return pos ? { ...n, x: pos.x, y: pos.y } : n;
+  });
+  const nodeMap = new Map(resolvedNodes.map((n) => [n.id, n]));
+  const hasMovedNodes = Object.keys(customPositions).length > 0;
+
+  const toSvgCoords = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const x = Math.max(32, Math.min(808, Math.round(((clientX - rect.left) / rect.width) * 840)));
+    const y = Math.max(32, Math.min(368, Math.round(((clientY - rect.top) / rect.height) * 400)));
+    return { x, y };
+  };
+
+  const handleNodePointerDown = (
+    nodeId: string,
+    e: ReactPointerEvent<SVGGElement>,
+  ) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDraggingId(nodeId);
+  };
+
+  const handleSvgPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!draggingId) return;
+    const coords = toSvgCoords(e.clientX, e.clientY);
+    if (!coords) return;
+    setCustomPositions((prev) => ({
+      ...prev,
+      [draggingId]: coords,
+    }));
+  };
+
+  const handleSvgPointerUp = () => {
+    if (draggingId) setDraggingId(null);
+  };
 
   if (nodes.length === 0) {
     return (
@@ -22,10 +82,14 @@ export function GraphStage({ data, highlights }: GraphStageProps) {
     <div className="graph-stage">
       <div className="graph-svg-wrap">
         <svg
+          ref={svgRef}
           viewBox="0 0 840 400"
-          className="graph-svg"
+          className={`graph-svg ${draggingId ? 'is-dragging' : ''}`}
           role="img"
-          aria-label="Graph visualization"
+          aria-label="Graph visualization (drag nodes to reposition)"
+          onPointerMove={handleSvgPointerMove}
+          onPointerUp={handleSvgPointerUp}
+          onPointerCancel={handleSvgPointerUp}
         >
           <defs>
             <marker
@@ -93,9 +157,9 @@ export function GraphStage({ data, highlights }: GraphStageProps) {
                 {weighted && edge.weight !== undefined && (
                   <g transform={`translate(${midX}, ${midY})`}>
                     <rect
-                      x="-12"
+                      x="-13"
                       y="-10"
-                      width="24"
+                      width="26"
                       height="20"
                       rx="4"
                       fill="#101828"
@@ -117,12 +181,17 @@ export function GraphStage({ data, highlights }: GraphStageProps) {
             );
           })}
 
-          {nodes.map((node) => {
+          {resolvedNodes.map((node) => {
             const role = highlights[node.id];
             const color = role ? getRoleColor(role) : '#4B5E82';
 
             return (
-              <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
+              <g
+                key={node.id}
+                transform={`translate(${node.x}, ${node.y})`}
+                className="graph-node-draggable"
+                onPointerDown={(e) => handleNodePointerDown(node.id, e)}
+              >
                 <circle
                   r={22}
                   fill={role ? `${color}2E` : '#101828'}
@@ -167,46 +236,56 @@ export function GraphStage({ data, highlights }: GraphStageProps) {
         </svg>
       </div>
 
-      {(frontier || order || totalWeight !== undefined) && (
-        <div className="graph-footer">
-          {frontier && (
-            <div className="tree-footer-strip">
-              <span className="strip-title mono">Frontier</span>
-              <div className="strip-chips">
-                {frontier.length === 0 ? (
-                  <span className="hash-empty mono">empty</span>
-                ) : (
-                  frontier.map((item, idx) => (
-                    <span key={`${item.id}-${idx}`} className="aux-chip mono">
-                      {item.label}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+      <div className="graph-footer">
+        {hasMovedNodes && (
+          <button
+            type="button"
+            className="speed-btn mono"
+            onClick={() => setCustomPositions({})}
+            title="Reset dragged node positions"
+          >
+            <RotateCcw size={11} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+            Reset Layout
+          </button>
+        )}
 
-          {order && order.length > 0 && (
-            <div className="tree-footer-strip">
-              <span className="strip-title mono">Order</span>
-              <div className="strip-chips">
-                {order.map((label, idx) => (
-                  <span key={`${label}-${idx}`} className="aux-chip mono sorted-chip">
-                    {label}
+        {frontier && (
+          <div className="tree-footer-strip">
+            <span className="strip-title mono">Frontier</span>
+            <div className="strip-chips">
+              {frontier.length === 0 ? (
+                <span className="hash-empty mono">empty</span>
+              ) : (
+                frontier.map((item, idx) => (
+                  <span key={`${item.id}-${idx}`} className="aux-chip mono">
+                    {item.label}
                   </span>
-                ))}
-              </div>
+                ))
+              )}
             </div>
-          )}
+          </div>
+        )}
 
-          {totalWeight !== undefined && (
-            <div className="tree-footer-strip">
-              <span className="strip-title mono">MST Weight</span>
-              <span className="aux-chip mono sorted-chip">{totalWeight}</span>
+        {order && order.length > 0 && (
+          <div className="tree-footer-strip">
+            <span className="strip-title mono">Order</span>
+            <div className="strip-chips">
+              {order.map((label, idx) => (
+                <span key={`${label}-${idx}`} className="aux-chip mono sorted-chip">
+                  {label}
+                </span>
+              ))}
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+
+        {totalWeight !== undefined && (
+          <div className="tree-footer-strip">
+            <span className="strip-title mono">MST Weight</span>
+            <span className="aux-chip mono sorted-chip">{totalWeight}</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
