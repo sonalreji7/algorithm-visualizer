@@ -33,6 +33,7 @@ export interface LinearDataState {
   kind: 'linear';
   variant: 'stack' | 'queue' | 'circular-queue' | 'singly-list' | 'doubly-list';
   items: ArrayItem[];
+  slots?: Array<ArrayItem | null>;
   capacity?: number;
   headIndex?: number;
   tailIndex?: number;
@@ -189,7 +190,14 @@ export interface GraphInput {
 export type AlgorithmInput =
   | { kind: 'array'; values: number[] }
   | { kind: 'array-target'; values: number[]; target: number }
-  | { kind: 'linear-ops'; values: number[]; operation: OperationSpec; capacity?: number }
+  | {
+      kind: 'linear-ops';
+      values: number[];
+      operation: OperationSpec;
+      capacity?: number;
+      headIndex?: number;
+      tailIndex?: number;
+    }
   | { kind: 'tree-ops'; values: (number | string)[]; operation: OperationSpec }
   | { kind: 'hash-ops'; keys: string[]; capacity: number; operation: OperationSpec }
   | { kind: 'graph'; graph: GraphInput };

@@ -3,6 +3,11 @@ import { bubbleSortModule } from './sorting/bubbleSort';
 import { selectionSortModule } from './sorting/selectionSort';
 import { mergeSortModule } from './sorting/mergeSort';
 import { quickSortModule } from './sorting/quickSort';
+import { stackModule } from './linear/stack';
+import { queueModule } from './linear/queue';
+import { circularQueueModule } from './linear/circularQueue';
+import { singlyLinkedListModule } from './linear/singlyLinkedList';
+import { doublyLinkedListModule } from './linear/doublyLinkedList';
 
 export interface CategoryMeta {
   id: AlgorithmCategory;
@@ -22,6 +27,11 @@ export const ALGORITHMS: AlgorithmModule[] = [
   selectionSortModule,
   mergeSortModule,
   quickSortModule,
+  stackModule,
+  queueModule,
+  circularQueueModule,
+  singlyLinkedListModule,
+  doublyLinkedListModule,
 ];
 
 export function getAlgorithmById(id: string): AlgorithmModule | undefined {

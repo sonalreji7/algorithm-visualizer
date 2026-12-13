@@ -176,6 +176,7 @@ export function App() {
                   <InputToolbar
                     algorithm={activeAlgorithm}
                     currentInput={input}
+                    lastStep={steps[steps.length - 1]}
                     onApplyInput={setInput}
                     onRandomize={handleRandomize}
                   />

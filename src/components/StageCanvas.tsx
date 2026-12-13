@@ -1,5 +1,6 @@
 import type { AlgorithmStep } from '../core/types';
 import { ArrayStage } from './ArrayStage';
+import { LinearStage } from './LinearStage';
 
 interface StageCanvasProps {
   step: AlgorithmStep | undefined;
@@ -17,6 +18,8 @@ export function StageCanvas({ step }: StageCanvasProps) {
   switch (step.data.kind) {
     case 'array':
       return <ArrayStage data={step.data} highlights={step.highlights} />;
+    case 'linear':
+      return <LinearStage data={step.data} highlights={step.highlights} />;
     default:
       return (
         <div className="empty-stage">
