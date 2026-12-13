@@ -1,3 +1,5 @@
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { AlgorithmStep } from '../core/types';
 import { ArrayStage } from './ArrayStage';
 import { LinearStage } from './LinearStage';
@@ -9,7 +11,27 @@ interface StageCanvasProps {
   step: AlgorithmStep | undefined;
 }
 
+const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
 export function StageCanvas({ step }: StageCanvasProps) {
+  const [zoomIdx, setZoomIdx] = useState(2); // 1.0x default
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const w = Math.floor(entry.contentRect.width);
+      const h = Math.floor(entry.contentRect.height);
+      setViewportSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   if (!step) {
     return (
       <div className="empty-stage">
@@ -18,16 +40,87 @@ export function StageCanvas({ step }: StageCanvasProps) {
     );
   }
 
-  switch (step.data.kind) {
-    case 'array':
-      return <ArrayStage data={step.data} highlights={step.highlights} />;
-    case 'linear':
-      return <LinearStage data={step.data} highlights={step.highlights} />;
-    case 'tree':
-      return <TreeStage data={step.data} highlights={step.highlights} />;
-    case 'hash-table':
-      return <HashTableStage data={step.data} highlights={step.highlights} />;
-    case 'graph':
-      return <GraphStage data={step.data} highlights={step.highlights} />;
-  }
+  const zoom = ZOOM_STEPS[zoomIdx] ?? 1;
+  const zoomPct = Math.round(zoom * 100);
+
+  const renderStage = () => {
+    switch (step.data.kind) {
+      case 'array':
+        return <ArrayStage data={step.data} highlights={step.highlights} />;
+      case 'linear':
+        return <LinearStage data={step.data} highlights={step.highlights} />;
+      case 'tree':
+        return <TreeStage data={step.data} highlights={step.highlights} />;
+      case 'hash-table':
+        return <HashTableStage data={step.data} highlights={step.highlights} />;
+      case 'graph':
+        return <GraphStage data={step.data} highlights={step.highlights} />;
+    }
+  };
+
+  const scaledReady = viewportSize.w > 0 && viewportSize.h > 0 && zoom !== 1;
+
+  return (
+    <div className="canvas-stage-shell">
+      <div className="canvas-zoom-controls" role="group" aria-label="Canvas zoom controls">
+        <button
+          type="button"
+          className="zoom-btn"
+          onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
+          disabled={zoomIdx === 0}
+          aria-label="Zoom out canvas"
+          title="Zoom out"
+        >
+          <ZoomOut size={14} />
+        </button>
+        <button
+          type="button"
+          className="zoom-btn zoom-reset mono"
+          onClick={() => setZoomIdx(2)}
+          disabled={zoomIdx === 2}
+          aria-label={`Reset canvas zoom (currently ${zoomPct}%)`}
+          title="Reset zoom to 100%"
+        >
+          {zoomPct}%
+          {zoom !== 1 && <RotateCcw size={11} />}
+        </button>
+        <button
+          type="button"
+          className="zoom-btn"
+          onClick={() => setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
+          disabled={zoomIdx === ZOOM_STEPS.length - 1}
+          aria-label="Zoom in canvas"
+          title="Zoom in"
+        >
+          <ZoomIn size={14} />
+        </button>
+      </div>
+
+      <div ref={scrollRef} className="canvas-scroll-area">
+        {scaledReady ? (
+          <div
+            className="canvas-zoom-sizer"
+            style={{
+              width: Math.max(1, Math.round(viewportSize.w * zoom)),
+              height: Math.max(1, Math.round(viewportSize.h * zoom)),
+            }}
+          >
+            <div
+              className="canvas-zoom-layer"
+              style={{
+                width: viewportSize.w,
+                height: viewportSize.h,
+                transform: `scale(${zoom})`,
+                transformOrigin: 'top left',
+              }}
+            >
+              {renderStage()}
+            </div>
+          </div>
+        ) : (
+          <div className="canvas-unscaled">{renderStage()}</div>
+        )}
+      </div>
+    </div>
+  );
 }

@@ -52,7 +52,7 @@ export function LinearStage({ data, highlights }: LinearStageProps) {
 
   if (variant === 'circular-queue') {
     const ringSlots = slots ?? Array.from({ length: capacity }, (_, i) => items[i] ?? null);
-    const radius = 128;
+    const radius = 124;
     const cx = 180;
     const cy = 165;
 
@@ -105,7 +105,7 @@ export function LinearStage({ data, highlights }: LinearStageProps) {
             return (
               <div
                 key={`slot-${idx}`}
-                className="ring-slot"
+                className="ring-slot circle-slot"
                 style={{
                   left: `${leftPct}%`,
                   top: `${topPct}%`,
@@ -165,20 +165,15 @@ export function LinearStage({ data, highlights }: LinearStageProps) {
               >
                 <div className="node-box-wrap">
                   <div
-                    className={`linear-node-box ${isList ? 'linked-node' : ''}`}
+                    className="linear-node-circle"
                     style={{
-                      borderColor: role ? getRoleColor(role) : '#394867',
-                      backgroundColor: role ? `${getRoleColor(role)}24` : '#101828',
+                      borderColor: role ? getRoleColor(role) : '#4B5E82',
+                      backgroundColor: role ? `${getRoleColor(role)}28` : '#101828',
                     }}
+                    aria-label={`Node ${idx}, value ${item.value}`}
                   >
-                    {variant === 'doubly-list' && (
-                      <span className="node-port mono">prev</span>
-                    )}
-                    <div className="node-main">
-                      <span className="node-idx mono">#{idx}</span>
-                      <span className="node-val mono">{item.value}</span>
-                    </div>
-                    {isList && <span className="node-port mono">next</span>}
+                    <span className="node-idx mono">#{idx}</span>
+                    <span className="node-val mono">{item.value}</span>
                   </div>
 
                   <div className="pointer-slot">

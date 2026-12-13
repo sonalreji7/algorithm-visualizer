@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RotateCcw, StepBack, StepForward } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { ALGORITHMS, getAlgorithmById } from './algorithms/registry';
 import type { AlgorithmInput, AlgorithmModule } from './core/types';
-import { usePlayer } from './player/usePlayer';
+import { PLAYBACK_SPEEDS, usePlayer } from './player/usePlayer';
 import { TopBar, type AppView } from './components/TopBar';
 import { LeftRail } from './components/LeftRail';
 import { RightPanel } from './components/RightPanel';
-import { TimelineScrubber } from './components/TimelineScrubber';
 import { StageCanvas } from './components/StageCanvas';
 import { InputToolbar } from './components/InputToolbar';
 import { ShortcutsModal } from './components/ShortcutsModal';
@@ -126,7 +126,7 @@ export function App() {
 
       if (e.code === 'Space') {
         e.preventDefault();
-        player.togglePlay();
+        player.replay();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         player.stepForward();
@@ -182,24 +182,76 @@ export function App() {
                     onRandomize={handleRandomize}
                   />
 
-                  <div className="counters-strip" aria-label="Live step counters">
-                    <div className="counter-item">
-                      <span className="counter-label">Comparisons</span>
-                      <span className="counter-value mono">
-                        {currentStep?.comparisons ?? 0}
-                      </span>
+                  <div className="stage-meta-row">
+                    <div className="counters-strip" aria-label="Live step counters">
+                      <div className="counter-item">
+                        <span className="counter-label">Comp</span>
+                        <span className="counter-value mono">
+                          {currentStep?.comparisons ?? 0}
+                        </span>
+                      </div>
+                      <div className="counter-item">
+                        <span className="counter-label">Writes</span>
+                        <span className="counter-value mono">
+                          {currentStep?.swaps ?? 0}
+                        </span>
+                      </div>
+                      <div className="counter-item">
+                        <span className="counter-label">Step</span>
+                        <span className="counter-value mono">
+                          {player.currentStepIndex + 1}/{player.totalSteps}
+                        </span>
+                      </div>
                     </div>
-                    <div className="counter-item">
-                      <span className="counter-label">Swaps / Writes</span>
-                      <span className="counter-value mono">
-                        {currentStep?.swaps ?? 0}
-                      </span>
-                    </div>
-                    <div className="counter-item">
-                      <span className="counter-label">Step</span>
-                      <span className="counter-value mono">
-                        {player.currentStepIndex + 1} / {player.totalSteps}
-                      </span>
+
+                    <div className="replay-controls" role="group" aria-label="Replay and speed controls">
+                      <button
+                        type="button"
+                        className="studio-btn replay-btn"
+                        onClick={player.replay}
+                        disabled={player.totalSteps <= 1}
+                        title="Replay animation (Space)"
+                      >
+                        <RotateCcw size={14} />
+                        <span>Replay</span>
+                      </button>
+
+                      <div className="step-nudges">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={player.stepBack}
+                          disabled={player.currentStepIndex === 0}
+                          aria-label="Step backward"
+                          title="Step backward (Left Arrow)"
+                        >
+                          <StepBack size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={player.stepForward}
+                          disabled={player.currentStepIndex >= Math.max(0, player.totalSteps - 1)}
+                          aria-label="Step forward"
+                          title="Step forward (Right Arrow)"
+                        >
+                          <StepForward size={14} />
+                        </button>
+                      </div>
+
+                      <div className="speed-group" role="group" aria-label="Playback speed">
+                        {PLAYBACK_SPEEDS.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            className={`speed-btn mono ${player.speed === option ? 'active' : ''}`}
+                            onClick={() => player.setSpeed(option)}
+                            aria-pressed={player.speed === option}
+                          >
+                            {option}x
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -241,8 +293,6 @@ export function App() {
                 activeLine={currentStep?.pseudocodeLine ?? 0}
               />
             </div>
-
-            <TimelineScrubber player={player} steps={steps} />
           </>
         )}
 

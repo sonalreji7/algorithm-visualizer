@@ -20,19 +20,20 @@ export interface PlayerControls {
   seek: (index: number) => void;
   reset: () => void;
   jumpToEnd: () => void;
+  replay: () => void;
   setSpeed: (speed: PlaybackSpeed) => void;
 }
 
 export function usePlayer(steps: readonly AlgorithmStep[]): PlayerControls {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(() => steps.length > 1);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const stepsRef = useRef(steps);
 
   useEffect(() => {
     stepsRef.current = steps;
     setCurrentStepIndex(0);
-    setIsPlaying(false);
+    setIsPlaying(steps.length > 1);
   }, [steps]);
 
   const totalSteps = steps.length;
@@ -82,6 +83,11 @@ export function usePlayer(steps: readonly AlgorithmStep[]): PlayerControls {
     setCurrentStepIndex(Math.max(0, stepsRef.current.length - 1));
   }, []);
 
+  const replay = useCallback(() => {
+    setCurrentStepIndex(0);
+    setIsPlaying(stepsRef.current.length > 1);
+  }, []);
+
   useEffect(() => {
     if (!isPlaying) return;
     if (currentStepIndex >= totalSteps - 1) {
@@ -117,6 +123,7 @@ export function usePlayer(steps: readonly AlgorithmStep[]): PlayerControls {
     seek,
     reset,
     jumpToEnd,
+    replay,
     setSpeed,
   };
 }

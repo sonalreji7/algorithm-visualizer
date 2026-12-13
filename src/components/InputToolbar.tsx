@@ -1,4 +1,4 @@
-import { Check, Play, Shuffle } from 'lucide-react';
+import { Check, CornerDownRight, Shuffle } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type {
   AlgorithmInput,
@@ -666,8 +666,8 @@ export function InputToolbar({
             )}
 
             <button type="button" className="studio-btn" onClick={handleRunOp}>
-              <Play size={14} />
-              <span>Run Op</span>
+              <CornerDownRight size={14} />
+              <span>{activeOpMeta.label}</span>
             </button>
           </div>
         </div>

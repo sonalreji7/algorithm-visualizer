@@ -4,10 +4,13 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 
 ## Live Demo
 
+- **Live App**: [algorithm-visualizer-ten-gold.vercel.app](https://algorithm-visualizer-ten-gold.vercel.app/)
 - **Repository**: [github.com/sonalreji7/algorithm-visualizer](https://github.com/sonalreji7/algorithm-visualizer)
-- **Vercel Deployment**: Configured with SPA routing in [vercel.json](./vercel.json) (`team_lHWp2P1iZHtskJ6ODIamu07G` / `algorithm-visualizer`); awaiting manual production deployment on Vercel before adding the live URL to the GitHub repository About section.
 
 ## Screenshots
+
+### Quiz Mode, Circular Nodes & Canvas Zoom
+![Quiz Mode with Circular Doubly Linked List Nodes and Zoom Controls](./docs/screenshots/quiz-circular-nodes.png)
 
 ### Studio Workspace (Sorting & Pseudocode Inspector)
 ![Studio Bubble Sort Visualization](./docs/screenshots/studio-bubble-sort.png)
@@ -24,17 +27,17 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 ## Features
 
 - **Video-Editor Studio Layout (`/algo/:id`)**:
-  - **Left Rail**: 26 algorithms grouped across Sorting, Searching, Linear Structures, Trees & Hashing, and Graphs.
-  - **Center Stage**: Validated custom input controls, random data generator, operation selectors for data structures, custom graph edge/weight/start-node parser, live comparison and swap/write counters, color-coded state legend, and animated canvas (`ArrayStage`, `LinearStage`, `TreeStage`, `HashTableStage`, `GraphStage`).
+  - **Left Rail**: 26 algorithms grouped across Sorting, Searching, Linear Structures, Trees & Hashing, and Graphs (collapsible drawer on smaller screens).
+  - **Center Stage**: Validated custom input controls, random data generator, specific operation triggers (`Push`, `Pop`, `Enqueue`, `Insert`, `Delete`, `Search`, traversals), custom graph edge/weight/start-node parser, live comparison/write counters, canvas zoom controls (`50%–200%`), `Replay` + step nudges + speed selector (`0.25x–4x`), and animated stage renderers (`ArrayStage`, `LinearStage` with circular nodes for linked lists & queues, `TreeStage`, `HashTableStage`, `GraphStage`).
   - **Right Panel**: Synchronized pseudocode viewer highlighting the active step line, plus Best / Average / Worst time and Space complexity breakdown.
-  - **Bottom Timeline Scrubber**: Play/pause, step forward/back, reset, jump to end, speed selector (`0.25x`, `0.5x`, `1x`, `2x`, `4x`), and direct frame scrubbing.
+  - **Action-Integrated Playback**: Running any operation (`Apply`, `Search`, `Push`, `Insert`, `Delete`, `Random`, etc.) automatically plays the step-by-step animation, with an explicit `Replay` control and `<` / `>` step inspection buttons.
 - **Sorting Comparison Benchmark (`/compare`)**:
   - Benchmarks any selection of the 8 sorting algorithms across `Random`, `Sorted`, and `Reversed` arrays at user-defined sizes (`5–1500` or presets `25, 50, 100, 250, 500`).
   - Displays horizontal metric bar charts (Comparisons, Writes / Swaps, Runtime in ms) and a sortable results table.
 - **Interactive Quiz Mode (`/quiz`)**:
   - **"Predict the Next Step"** checkpoints pause the execution trace before key transitions (comparisons, swaps, rotations, visits, insertions, deletions) and challenge you to predict the next action with score tracking and line-level explanations.
 - **Accessibility & Motion**:
-  - Keyboard shortcuts (`Space` play/pause, `Left`/`Right` step, `Home`/`End` jump, `R` random input, `?` shortcuts dialog), visible focus rings, ARIA live step captions, responsive mobile drawer, and `<MotionConfig reducedMotion="user">` support.
+  - Keyboard shortcuts (`Space` replay, `Left`/`Right` step, `Home`/`End` jump, `R` random input, `?` shortcuts dialog), visible focus rings, ARIA live step captions, responsive mobile layout, and `<MotionConfig reducedMotion="user">` support.
 
 ## Complexity Reference
 
@@ -72,7 +75,7 @@ An interactive, video-editor-inspired algorithm and data structure visualizer bu
 1. **Core Contract (`src/core/types.ts`)**:
    Every algorithm exports an `AlgorithmModule` whose `generate(input)` function is a pure computation returning `AlgorithmStep[]`. Each `AlgorithmStep` captures an immutable snapshot of `data` (`array`, `linear`, `tree`, `hash-table`, or `graph`), `highlights`, active `pseudocodeLine`, explanatory `message`, cumulative `comparisons` / `swaps` counts, and semantic `action`.
 2. **Shared Player (`src/player/usePlayer.ts`)**:
-   A single React hook drives playback (`play`, `pause`, `togglePlay`, `stepForward`, `stepBack`, `seek`, `reset`, `jumpToEnd`, `setSpeed`) across any `AlgorithmStep[]` timeline. Neither `usePlayer` nor `TimelineScrubber` contains algorithm-specific logic.
+   A single React hook drives action-triggered auto-playback and step inspection (`replay`, `stepForward`, `stepBack`, `seek`, `reset`, `jumpToEnd`, `setSpeed`) across any `AlgorithmStep[]` timeline without algorithm-specific logic.
 3. **Stage Renderer (`src/components/StageCanvas.tsx`)**:
    Dispatches on `step.data.kind` to render `ArrayStage`, `LinearStage`, `TreeStage`, `HashTableStage`, or `GraphStage` with stable Motion `key` IDs for smooth physical transitions.
 4. **Central Registry (`src/algorithms/registry.ts`)**:

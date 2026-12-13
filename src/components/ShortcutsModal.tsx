@@ -5,7 +5,7 @@ interface ShortcutsModalProps {
 }
 
 const SHORTCUTS = [
-  { key: 'Space', action: 'Play / Pause timeline' },
+  { key: 'Space', action: 'Replay current animation' },
   { key: 'Left Arrow', action: 'Step backward' },
   { key: 'Right Arrow', action: 'Step forward' },
   { key: 'Home', action: 'Reset to step 1' },
