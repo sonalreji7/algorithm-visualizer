@@ -16,7 +16,7 @@ interface InputToolbarProps {
   onRandomize: () => void;
 }
 
-type LinearOpChoice =
+type OpChoice =
   | 'push'
   | 'pop'
   | 'peek'
@@ -26,30 +26,88 @@ type LinearOpChoice =
   | 'insert-tail'
   | 'insert-at'
   | 'delete-value'
-  | 'search';
+  | 'search'
+  | 'insert'
+  | 'extract-min'
+  | 'traverse-inorder'
+  | 'traverse-preorder'
+  | 'traverse-postorder'
+  | 'traverse-levelorder'
+  | 'insert-word'
+  | 'search-word'
+  | 'prefix-word'
+  | 'delete-word'
+  | 'hash-insert'
+  | 'hash-search'
+  | 'hash-delete';
 
-function getLinearOpsForAlgo(id: string): Array<{ id: LinearOpChoice; label: string; needsVal: boolean; needsIdx?: boolean }> {
+interface OpMeta {
+  id: OpChoice;
+  label: string;
+  inputType: 'none' | 'number' | 'number-idx' | 'word';
+}
+
+function getOpsForAlgo(id: string): OpMeta[] {
   if (id === 'stack') {
     return [
-      { id: 'push', label: 'Push', needsVal: true },
-      { id: 'pop', label: 'Pop', needsVal: false },
-      { id: 'peek', label: 'Peek', needsVal: false },
+      { id: 'push', label: 'Push', inputType: 'number' },
+      { id: 'pop', label: 'Pop', inputType: 'none' },
+      { id: 'peek', label: 'Peek', inputType: 'none' },
     ];
   }
   if (id === 'queue' || id === 'circular-queue') {
     return [
-      { id: 'enqueue', label: 'Enqueue', needsVal: true },
-      { id: 'dequeue', label: 'Dequeue', needsVal: false },
-      { id: 'peek', label: 'Peek', needsVal: false },
+      { id: 'enqueue', label: 'Enqueue', inputType: 'number' },
+      { id: 'dequeue', label: 'Dequeue', inputType: 'none' },
+      { id: 'peek', label: 'Peek', inputType: 'none' },
+    ];
+  }
+  if (id === 'singly-linked-list' || id === 'doubly-linked-list') {
+    return [
+      { id: 'insert-head', label: 'Insert Head', inputType: 'number' },
+      { id: 'insert-tail', label: 'Insert Tail', inputType: 'number' },
+      { id: 'insert-at', label: 'Insert At', inputType: 'number-idx' },
+      { id: 'delete-value', label: 'Delete Val', inputType: 'number' },
+      { id: 'search', label: 'Search', inputType: 'number' },
+    ];
+  }
+  if (id === 'bst' || id === 'avl-tree') {
+    return [
+      { id: 'insert', label: 'Insert', inputType: 'number' },
+      { id: 'delete-value', label: 'Delete', inputType: 'number' },
+      { id: 'search', label: 'Search', inputType: 'number' },
+      { id: 'traverse-inorder', label: 'Inorder', inputType: 'none' },
+      { id: 'traverse-preorder', label: 'Preorder', inputType: 'none' },
+      { id: 'traverse-postorder', label: 'Postorder', inputType: 'none' },
+      { id: 'traverse-levelorder', label: 'Levelorder', inputType: 'none' },
+    ];
+  }
+  if (id === 'min-heap') {
+    return [
+      { id: 'insert', label: 'Insert', inputType: 'number' },
+      { id: 'extract-min', label: 'Extract Min', inputType: 'none' },
+    ];
+  }
+  if (id === 'trie') {
+    return [
+      { id: 'insert-word', label: 'Insert Word', inputType: 'word' },
+      { id: 'search-word', label: 'Search Word', inputType: 'word' },
+      { id: 'prefix-word', label: 'Starts With', inputType: 'word' },
+      { id: 'delete-word', label: 'Delete Word', inputType: 'word' },
     ];
   }
   return [
-    { id: 'insert-head', label: 'Insert Head', needsVal: true },
-    { id: 'insert-tail', label: 'Insert Tail', needsVal: true },
-    { id: 'insert-at', label: 'Insert At', needsVal: true, needsIdx: true },
-    { id: 'delete-value', label: 'Delete Val', needsVal: true },
-    { id: 'search', label: 'Search', needsVal: true },
+    { id: 'hash-insert', label: 'Insert Key', inputType: 'word' },
+    { id: 'hash-search', label: 'Search Key', inputType: 'word' },
+    { id: 'hash-delete', label: 'Delete Key', inputType: 'word' },
   ];
+}
+
+function mapOperationToChoice(op: OperationSpec): OpChoice {
+  if (op.kind === 'traverse') {
+    return `traverse-${op.order}` as OpChoice;
+  }
+  return op.kind as OpChoice;
 }
 
 export function InputToolbar({
@@ -60,7 +118,7 @@ export function InputToolbar({
   onRandomize,
 }: InputToolbarProps) {
   const [textValue, setTextValue] = useState('');
-  const [opChoice, setOpChoice] = useState<LinearOpChoice>('push');
+  const [opChoice, setOpChoice] = useState<OpChoice>('push');
   const [opVal, setOpVal] = useState('42');
   const [opIdx, setOpIdx] = useState('1');
   const [error, setError] = useState<string | null>(null);
@@ -69,20 +127,19 @@ export function InputToolbar({
     setError(null);
     if (currentInput.kind === 'array') {
       setTextValue(currentInput.values.join(', '));
-    } else if (currentInput.kind === 'linear-ops') {
+    } else if (currentInput.kind === 'linear-ops' || currentInput.kind === 'tree-ops') {
       setTextValue(currentInput.values.join(', '));
-      const ops = getLinearOpsForAlgo(algorithm.id);
-      const currentOpKind = currentInput.operation.kind as LinearOpChoice;
-      const validOp = ops.some((o) => o.id === currentOpKind)
-        ? currentOpKind
-        : (ops[0]?.id ?? 'push');
-      setOpChoice(validOp);
-      if ('value' in currentInput.operation) {
-        setOpVal(String(currentInput.operation.value));
-      }
-      if ('index' in currentInput.operation) {
-        setOpIdx(String(currentInput.operation.index));
-      }
+      const ops = getOpsForAlgo(algorithm.id);
+      const mapped = mapOperationToChoice(currentInput.operation);
+      setOpChoice(ops.some((o) => o.id === mapped) ? mapped : ops[0]!.id);
+      if ('value' in currentInput.operation) setOpVal(String(currentInput.operation.value));
+      else if ('word' in currentInput.operation) setOpVal(currentInput.operation.word);
+      if ('index' in currentInput.operation) setOpIdx(String(currentInput.operation.index));
+    } else if (currentInput.kind === 'hash-ops') {
+      setTextValue(currentInput.keys.join(', '));
+      const mapped = mapOperationToChoice(currentInput.operation);
+      setOpChoice(mapped);
+      if ('key' in currentInput.operation) setOpVal(currentInput.operation.key);
     }
   }, [algorithm.id, currentInput]);
 
@@ -148,14 +205,51 @@ export function InputToolbar({
     );
   }
 
-  if (algorithm.inputKind === 'linear-ops' && currentInput.kind === 'linear-ops') {
-    const ops = getLinearOpsForAlgo(algorithm.id);
+  if (
+    (algorithm.inputKind === 'linear-ops' ||
+      algorithm.inputKind === 'tree-ops' ||
+      algorithm.inputKind === 'hash-ops') &&
+    (currentInput.kind === 'linear-ops' ||
+      currentInput.kind === 'tree-ops' ||
+      currentInput.kind === 'hash-ops')
+  ) {
+    const ops = getOpsForAlgo(algorithm.id);
     const activeOpMeta = ops.find((o) => o.id === opChoice) ?? ops[0]!;
+    const isTextCollection = algorithm.id === 'trie' || algorithm.id === 'hash-table';
 
     const buildOpSpec = (): OperationSpec | null => {
-      if (!activeOpMeta.needsVal) {
+      if (activeOpMeta.id.startsWith('traverse-')) {
+        const order = activeOpMeta.id.replace('traverse-', '') as
+          | 'inorder'
+          | 'preorder'
+          | 'postorder'
+          | 'levelorder';
+        return { kind: 'traverse', order };
+      }
+      if (activeOpMeta.inputType === 'none') {
         return { kind: activeOpMeta.id } as OperationSpec;
       }
+      if (activeOpMeta.inputType === 'word') {
+        const clean = opVal.trim();
+        if (!clean) {
+          setError('Enter a non-empty word/key.');
+          return null;
+        }
+        if (algorithm.id === 'trie') {
+          const letters = clean.toLowerCase().replace(/[^a-z]/g, '');
+          if (!letters) {
+            setError('Trie words must contain letters a-z.');
+            return null;
+          }
+          if (letters.length > 10) {
+            setError('Trie word length must be at most 10 characters.');
+            return null;
+          }
+          return { kind: activeOpMeta.id, word: letters } as OperationSpec;
+        }
+        return { kind: activeOpMeta.id, key: clean.slice(0, 12) } as OperationSpec;
+      }
+
       const valTrim = opVal.trim();
       if (!/^-?\d+$/.test(valTrim)) {
         setError('Operation value must be an integer.');
@@ -166,7 +260,7 @@ export function InputToolbar({
         setError('Operation value must be between -999 and 999.');
         return null;
       }
-      if (activeOpMeta.needsIdx) {
+      if (activeOpMeta.inputType === 'number-idx') {
         const idxTrim = opIdx.trim();
         if (!/^\d+$/.test(idxTrim)) {
           setError('Index must be a non-negative integer.');
@@ -177,9 +271,54 @@ export function InputToolbar({
       return { kind: activeOpMeta.id, value: numVal } as OperationSpec;
     };
 
-    const handleResetValues = (e: FormEvent) => {
+    const parseTextTokens = (): string[] | null => {
+      const tokens = textValue
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (tokens.length > 14) {
+        setError('Maximum 14 entries allowed.');
+        return null;
+      }
+      if (algorithm.id === 'trie') {
+        for (const t of tokens) {
+          if (!/^[a-zA-Z]{1,10}$/.test(t)) {
+            setError(`"${t}" must be 1-10 letters (a-z) for Trie.`);
+            return null;
+          }
+        }
+        return tokens.map((t) => t.toLowerCase());
+      }
+      return tokens;
+    };
+
+    const handleSetBase = (e: FormEvent) => {
       e.preventDefault();
-      const maxLen = algorithm.id === 'circular-queue' ? 8 : 12;
+      const op = buildOpSpec();
+      if (!op) return;
+
+      if (isTextCollection) {
+        const tokens = parseTextTokens();
+        if (!tokens) return;
+        setError(null);
+        if (currentInput.kind === 'hash-ops') {
+          onApplyInput({
+            kind: 'hash-ops',
+            keys: tokens,
+            capacity: currentInput.capacity,
+            operation: op,
+          });
+        } else {
+          onApplyInput({
+            kind: 'tree-ops',
+            values: tokens,
+            operation: op,
+          });
+        }
+        return;
+      }
+
+      const maxLen = algorithm.id === 'circular-queue' ? 8 : 15;
       const parsed = parseNumberList(textValue, {
         minLen: 0,
         maxLen,
@@ -190,16 +329,22 @@ export function InputToolbar({
         setError(parsed.error);
         return;
       }
-      const op = buildOpSpec();
-      if (!op) return;
       setError(null);
-      onApplyInput({
-        kind: 'linear-ops',
-        values: parsed.values,
-        operation: op,
-        capacity: currentInput.capacity,
-        headIndex: currentInput.headIndex,
-      });
+      if (currentInput.kind === 'linear-ops') {
+        onApplyInput({
+          kind: 'linear-ops',
+          values: parsed.values,
+          operation: op,
+          capacity: currentInput.capacity,
+          headIndex: currentInput.headIndex,
+        });
+      } else {
+        onApplyInput({
+          kind: 'tree-ops',
+          values: parsed.values,
+          operation: op,
+        });
+      }
     };
 
     const handleRunOp = () => {
@@ -207,34 +352,70 @@ export function InputToolbar({
       if (!op) return;
       setError(null);
 
-      // Carry forward the resulting items from the current operation's final step
-      const baseValues =
-        lastStep?.data.kind === 'linear'
-          ? lastStep.data.items.map((item) => item.value)
-          : currentInput.values;
-      const nextHead =
-        lastStep?.data.kind === 'linear' && lastStep.data.headIndex !== undefined
-          ? lastStep.data.headIndex
-          : currentInput.headIndex;
+      if (currentInput.kind === 'linear-ops') {
+        const baseValues =
+          lastStep?.data.kind === 'linear'
+            ? lastStep.data.items.map((item) => item.value)
+            : currentInput.values;
+        const nextHead =
+          lastStep?.data.kind === 'linear' && lastStep.data.headIndex !== undefined
+            ? lastStep.data.headIndex
+            : currentInput.headIndex;
 
-      onApplyInput({
-        kind: 'linear-ops',
-        values: baseValues,
-        operation: op,
-        capacity: currentInput.capacity,
-        headIndex: nextHead,
-      });
+        onApplyInput({
+          kind: 'linear-ops',
+          values: baseValues,
+          operation: op,
+          capacity: currentInput.capacity,
+          headIndex: nextHead,
+        });
+      } else if (currentInput.kind === 'hash-ops') {
+        const nextKeys =
+          lastStep?.data.kind === 'hash-table'
+            ? lastStep.data.buckets.flatMap((b) => b.entries.map((e) => e.key))
+            : currentInput.keys;
+        onApplyInput({
+          kind: 'hash-ops',
+          keys: nextKeys,
+          capacity: currentInput.capacity,
+          operation: op,
+        });
+      } else if (currentInput.kind === 'tree-ops') {
+        if (algorithm.id === 'trie') {
+          let nextWords = currentInput.values.map(String);
+          if (currentInput.operation.kind === 'insert-word') {
+            const w = currentInput.operation.word.toLowerCase();
+            if (!nextWords.includes(w)) nextWords = [...nextWords, w];
+          } else if (currentInput.operation.kind === 'delete-word') {
+            const w = currentInput.operation.word.toLowerCase();
+            nextWords = nextWords.filter((item) => item !== w);
+          }
+          onApplyInput({ kind: 'tree-ops', values: nextWords, operation: op });
+        } else if (algorithm.id === 'min-heap') {
+          const nextNums =
+            lastStep?.data.kind === 'tree' && lastStep.data.arrayMirror
+              ? lastStep.data.arrayMirror.map((i) => i.value)
+              : currentInput.values;
+          onApplyInput({ kind: 'tree-ops', values: nextNums, operation: op });
+        } else {
+          const nextNums =
+            lastStep?.data.kind === 'tree'
+              ? lastStep.data.nodes.map((n) => Number(n.value))
+              : currentInput.values;
+          onApplyInput({ kind: 'tree-ops', values: nextNums, operation: op });
+        }
+      }
     };
 
     return (
       <div className="input-toolbar">
         <div className="multi-form-row">
-          <form className="input-form" onSubmit={handleResetValues} noValidate>
-            <label htmlFor="linear-values-input" className="input-label">
-              Items
+          <form className="input-form" onSubmit={handleSetBase} noValidate>
+            <label htmlFor="ds-values-input" className="input-label">
+              {isTextCollection ? 'Keys' : 'Items'}
             </label>
             <input
-              id="linear-values-input"
+              id="ds-values-input"
               type="text"
               className={`studio-input mono ${error ? 'has-error' : ''}`}
               value={textValue}
@@ -242,7 +423,7 @@ export function InputToolbar({
                 setTextValue(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="e.g. 14, 28, 42"
+              placeholder={isTextCollection ? 'e.g. cat, car, dog' : 'e.g. 50, 30, 70'}
             />
             <button type="submit" className="studio-btn secondary">
               <Check size={14} />
@@ -263,15 +444,15 @@ export function InputToolbar({
           </form>
 
           <div className="op-controls">
-            <label htmlFor="linear-op-select" className="input-label">
+            <label htmlFor="ds-op-select" className="input-label">
               Op
             </label>
             <select
-              id="linear-op-select"
+              id="ds-op-select"
               className="studio-select"
               value={opChoice}
               onChange={(e) => {
-                setOpChoice(e.target.value as LinearOpChoice);
+                setOpChoice(e.target.value as OpChoice);
                 setError(null);
               }}
             >
@@ -282,7 +463,7 @@ export function InputToolbar({
               ))}
             </select>
 
-            {activeOpMeta.needsVal && (
+            {activeOpMeta.inputType !== 'none' && (
               <input
                 type="text"
                 aria-label="Operation value"
@@ -292,11 +473,11 @@ export function InputToolbar({
                   setOpVal(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="val"
+                placeholder={activeOpMeta.inputType === 'word' ? 'word' : 'val'}
               />
             )}
 
-            {activeOpMeta.needsIdx && (
+            {activeOpMeta.inputType === 'number-idx' && (
               <input
                 type="text"
                 aria-label="Operation index"

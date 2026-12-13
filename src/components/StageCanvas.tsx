@@ -1,6 +1,8 @@
 import type { AlgorithmStep } from '../core/types';
 import { ArrayStage } from './ArrayStage';
 import { LinearStage } from './LinearStage';
+import { TreeStage } from './TreeStage';
+import { HashTableStage } from './HashTableStage';
 
 interface StageCanvasProps {
   step: AlgorithmStep | undefined;
@@ -20,6 +22,10 @@ export function StageCanvas({ step }: StageCanvasProps) {
       return <ArrayStage data={step.data} highlights={step.highlights} />;
     case 'linear':
       return <LinearStage data={step.data} highlights={step.highlights} />;
+    case 'tree':
+      return <TreeStage data={step.data} highlights={step.highlights} />;
+    case 'hash-table':
+      return <HashTableStage data={step.data} highlights={step.highlights} />;
     default:
       return (
         <div className="empty-stage">

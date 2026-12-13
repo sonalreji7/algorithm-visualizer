@@ -8,6 +8,11 @@ import { queueModule } from './linear/queue';
 import { circularQueueModule } from './linear/circularQueue';
 import { singlyLinkedListModule } from './linear/singlyLinkedList';
 import { doublyLinkedListModule } from './linear/doublyLinkedList';
+import { bstModule } from './trees/bst';
+import { avlModule } from './trees/avl';
+import { minHeapModule } from './trees/minHeap';
+import { trieModule } from './trees/trie';
+import { hashTableModule } from './trees/hashTable';
 
 export interface CategoryMeta {
   id: AlgorithmCategory;
@@ -32,6 +37,11 @@ export const ALGORITHMS: AlgorithmModule[] = [
   circularQueueModule,
   singlyLinkedListModule,
   doublyLinkedListModule,
+  bstModule,
+  avlModule,
+  minHeapModule,
+  trieModule,
+  hashTableModule,
 ];
 
 export function getAlgorithmById(id: string): AlgorithmModule | undefined {
